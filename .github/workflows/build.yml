@@ -1,0 +1,55 @@
+name: Build OneCloud ImageBuilder
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/dependencies.sh
+      - run: python3 -m unittest discover -s tests
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/onecloud-dl
+            ~/.cache/onecloud-ccache
+          key: ib-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('config/*', 'target/**') }}
+          restore-keys: |
+            ib-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build and test standalone ImageBuilder
+        env:
+          CCACHE_MAXSIZE: 2G
+          CCACHE_COMPILERCHECK: content
+        run: scripts/build.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: imagebuilder
+          path: out/
+          compression-level: 0
+          if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: imagebuilder
+          path: out
+      - name: Publish ImageBuilder
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c sha256sums.txt
+          tag="ib-${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" imagebuilder.tar.zst config.txt feeds.txt versions.env sha256sums.txt \
+            --target "$GITHUB_SHA" --title "OneCloud ImageBuilder $tag" \
+            --notes "玩客云 WS1608 专用离线 ImageBuilder。仅供 Linux x86_64 打包固件，不能直接刷机。"

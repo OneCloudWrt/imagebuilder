@@ -1,0 +1,17 @@
+OneCloud ImmortalWrt ImageBuilder
+
+本项目的构建脚本和板级适配沿用 GPL-2.0-only。上游文件和独立软件包保留各自的版权和许可。
+板级文件、磁盘测试与构建流程来自以下项目，拆分后用于生成独立 ImageBuilder。
+https://github.com/haoqianwei/onecloud-immortalwrt-emmc/tree/5b857d133494b22a9be24abd3f482c8d313a67f0
+
+上游版本见 config/versions.env 以及每次构建生成的 feeds.txt。
+https://github.com/immortalwrt/immortalwrt
+https://github.com/immortalwrt/luci
+https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
+
+设备树保留 hzy 的作者标注。目标平台构建文件保留 OpenWrt 版权标注。
+移植参考与致谢
+https://github.com/hzyitc/armbian-onecloud
+https://github.com/lxiaya/openwrt-onecloud
+https://github.com/yangjianjun1/OpenWrt-OneCloud-immwrt-2512
+历史移植文件的精确上游提交尚未全部确认。正式分发前请核对相关版权和许可。
