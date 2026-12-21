@@ -1,6 +1,6 @@
 # 玩客云 WS1608 专用 ImageBuilder
 
-为 [OneCloud 固件项目](https://github.com/haoqianwei/onecloud-immortalwrt-emmc) 提供 Linux x86_64 打包工具、Amlogic S805 内核、设备树和本地 APK 软件包。**工具包不能直接刷机。**
+为 [OneCloud 固件项目](https://github.com/OneCloudWrt/immortalwrt) 提供 Linux x86_64 打包工具、Amlogic S805 内核、设备树和本地 APK 软件包。**工具包不能直接刷机。**
 
 ## 生成工具包
 
