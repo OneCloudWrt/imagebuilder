@@ -64,7 +64,6 @@ if grep -E '^(luci-|dnsmasq-|ip-full-|parted-)' out/packages.txt; then
     exit 1
 fi
 # Query a separate extraction so it cannot prepare keys or indexes for make image.
-export OPENSSL_CONF=/etc/ssl/openssl.cnf
 unset PACKAGES FILES PROFILE
 tar --zstd -xf out/imagebuilder.tar.zst --strip-components=1 -C "$query"
 make -C "$query" package_list > "$query/list"
