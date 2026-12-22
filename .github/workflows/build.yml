@@ -50,6 +50,6 @@ jobs:
         run: |
           sha256sum -c sha256sums.txt
           tag="ib-${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" imagebuilder.tar.zst config.txt feeds.txt versions.env sha256sums.txt \
+          gh release create "$tag" imagebuilder.tar.zst *.buildinfo packages.txt versions.env sha256sums.txt \
             --target "$GITHUB_SHA" --title "OneCloud ImageBuilder $tag" \
             --notes "玩客云 WS1608 专用 ImageBuilder，打包时需要联网。仅供 Linux x86_64 打包固件，不能直接刷机。"

@@ -24,7 +24,7 @@ cp -R target/linux/amlogic openwrt/target/linux/
                TARGET_ROOTFS_EXT4FS PACKAGE_kmod-tun PACKAGE_kmod-nft-tproxy; do
         grep -Fx "CONFIG_$key=y" .config || { echo "Missing $key" >&2; exit 1; }
     done
-    if grep -E '^CONFIG_(IB_STANDALONE|PACKAGE_(luci|luci-[a-z0-9-]+|dnsmasq-full|ip-full))=[ym]$' .config; then
+    if grep -E '^CONFIG_(IB_STANDALONE|FEED_video|PACKAGE_(luci|luci-[a-z0-9-]+|dnsmasq-full|ip-full))=[ym]$' .config; then
         echo 'Expected online builds with official userspace packages' >&2
         exit 1
     fi
@@ -41,7 +41,11 @@ tar --zstd -xf out/imagebuilder.tar.zst --strip-components=1 -C "$tmp"
 test -x "$tmp/target/linux/amlogic/image/gen_aml_emmc_img.sh"
 test -s "$tmp/target/linux/amlogic/image/boot.txt"
 cmp config/versions.env "$tmp/versions.env"
-for feed in base luci packages routing telephony; do
+if grep -E '^[^#].*/(targets/|video/packages[.]adb)' "$tmp/repositories"; then
+    echo 'Unexpected remote target or video repository' >&2
+    exit 1
+fi
+for feed in base luci packages; do
     grep -Fx "https://downloads.immortalwrt.org/releases/${IMMORTAL_TAG#v}/packages/arm_cortex-a5_vfpv4/$feed/packages.adb" "$tmp/repositories"
 done
 if find "$tmp" \( -name '*private*.pem' -o -name key-build -o -name '*.key' \) -print -quit | grep -q . ||
@@ -49,26 +53,19 @@ if find "$tmp" \( -name '*private*.pem' -o -name key-build -o -name '*.key' \) -
     echo 'Refusing to publish private keys' >&2
     exit 1
 fi
-# Only packages from the missing target feed should be bundled.
-for file in "$tmp"/packages/*.apk; do
-    case ${file##*/} in
-        luci-*|dnsmasq-*|ip-full-*|parted-*) echo "Unexpected local package: $file" >&2; exit 1 ;;
-    esac
-done
-# Exercise explicit file installation with a disposable copy of autocore.
-mv "$tmp"/packages/autocore-*.apk "$tmp/autocore.apk"
-export OPENSSL_CONF=/etc/ssl/openssl.cnf
-make -C "$tmp" image PROFILE=thunder-onecloud LOCAL_APKS="$tmp/autocore.apk" \
-    PACKAGES="-dnsmasq dnsmasq-full kmod-tun kmod-nft-tproxy luci luci-i18n-base-zh-cn luci-compat ip-full parted" \
-    2>&1 | tee out/test.log
+# Inventory the unmodified archive, before make creates indexes or downloads APKs.
+find "$tmp/packages" -type f -name '*.apk' -exec basename {} \; | LC_ALL=C sort > out/packages.txt
+test -s out/packages.txt
+if grep -E '^(luci-|dnsmasq-|ip-full-|parted-)' out/packages.txt; then
+    echo 'Unexpected userspace packages in the target feed' >&2
+    exit 1
+fi
+bash scripts/test-imagebuilder.sh "$tmp" 2>&1 | tee out/test.log
 if grep -E '(^|[[:space:]])ERROR:' out/test.log; then exit 1; fi
-test -s "$tmp/packages/packages.adb"
-images="$tmp/bin/targets/amlogic/meson8b"
-test -s "$images"/*emmc.img
-for pkg in kernel dnsmasq-full kmod-tun kmod-nft-tproxy luci luci-i18n-base-zh-cn luci-compat ip-full autocore parted; do
-    grep "^$pkg " "$images"/*.manifest
+
+for name in config feeds version; do
+    test -s "$bin/$name.buildinfo"
+    cp "$bin/$name.buildinfo" out/
 done
-cp openwrt/.config out/config.txt
-cp openwrt/feeds.conf.default out/feeds.txt
 cp config/versions.env out/
-(cd out && sha256sum imagebuilder.tar.zst > sha256sums.txt)
+(cd out && sha256sum -- imagebuilder.tar.zst *.buildinfo packages.txt versions.env > sha256sums.txt)

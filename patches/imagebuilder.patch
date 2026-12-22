@@ -1,16 +1,25 @@
+--- a/include/feeds.mk
++++ b/include/feeds.mk
+@@ -49,8 +49,8 @@
+ define FeedSourcesAppendAPK
+ ( \
+-  echo '%U/targets/%S/packages/packages.adb'; \
++  $(if $(CONFIG_TARGET_amlogic_meson8b),:;,echo '%U/targets/%S/packages/packages.adb';) \
+   $(strip $(if $(CONFIG_PER_FEED_REPO), \
+ 	echo '%U/packages/%A/base/packages.adb'; \
+-	$(if $(CONFIG_BUILDBOT), \
++	$(if $(if $(CONFIG_TARGET_amlogic_meson8b),,$(CONFIG_BUILDBOT)), \
+ 		echo '%U/targets/%S/kmods/$(LINUX_VERSION)-$(LINUX_RELEASE)-$(LINUX_VERMAGIC)/packages.adb';) \
+ 	$(foreach feed,$(FEEDS_AVAILABLE), \
 --- a/target/imagebuilder/Makefile
 +++ b/target/imagebuilder/Makefile
-@@ -47,5 +47,8 @@
- ifneq ($(CONFIG_USE_APK),)
-   ifeq ($(CONFIG_IB_STANDALONE),)
--	$(call FeedSourcesAppendAPK,$(PKG_BUILD_DIR)/repositories)
-+	$(INSTALL_DATA) ./files/versions.env $(PKG_BUILD_DIR)/versions.env
-+	for feed in base luci packages routing telephony; do \
-+		echo "%U/packages/%A/$$feed/packages.adb"; \
-+	done > $(PKG_BUILD_DIR)/repositories
+@@ -49,4 +49,5 @@
+ 	$(call FeedSourcesAppendAPK,$(PKG_BUILD_DIR)/repositories)
  	$(VERSION_SED_SCRIPT) $(PKG_BUILD_DIR)/repositories
++	$(INSTALL_DATA) ./files/versions.env $(PKG_BUILD_DIR)/versions.env
    endif
-@@ -70,10 +73,7 @@
+ 
+@@ -70,10 +71,7 @@
  
  ifeq ($(CONFIG_IB_STANDALONE),)
 -	$(FIND) $(call FeedPackageDir,libc) -type f \
@@ -26,6 +35,13 @@
  	$(FIND) $(wildcard $(PACKAGE_SUBDIRS)) -type f -name '*.$(PACKAGE_SUFFIX)' \
 --- a/target/imagebuilder/files/Makefile
 +++ b/target/imagebuilder/files/Makefile
+@@ -199,5 +199,5 @@
+ endif
+ 
+-package_index: FORCE
++package_index: FORCE _check_keys
+ 	@echo >&2
+ 	@echo Building package index... >&2
 @@ -211,7 +211,7 @@
  	$(OPKG) update >&2 || true
  else
@@ -36,25 +52,23 @@
 +		--allow-untrusted --output packages.adb *.apk)
  endif
  
-@@ -229,5 +229,4 @@
+@@ -229,5 +229,5 @@
  	fi
  else
 -	$(APK) add --arch $(ARCH_PACKAGES) --initdb
++	mkdir -p $(DL_DIR)
  	if [ -d "$(PACKAGE_DIR)" ] && ( \
  			[ ! -f "$(PACKAGE_DIR)/packages.adb" ] || \
-@@ -238,4 +237,5 @@
+@@ -238,4 +238,5 @@
  		mkdir -p $(TARGET_DIR)/tmp; \
  	fi
 +	$(APK) add --arch $(ARCH_PACKAGES) --initdb
  endif
  
-@@ -257,5 +257,8 @@
+@@ -245,5 +246,5 @@
+ 	@$(OPKG) list --size 2>/dev/null
  else
- 	$(eval BUILD_PACKAGES:=$(call FormatPackages,$(BUILD_PACKAGES)))
--	$(APK) add --arch $(ARCH_PACKAGES) --no-scripts $(BUILD_PACKAGES)
-+ifneq ($(LOCAL_APKS),)
-+	$(STAGING_DIR_HOST)/bin/apk adbsign --allow-untrusted --sign $(BUILD_KEY_APK_SEC) $(LOCAL_APKS)
-+endif
-+	$(APK) add --arch $(ARCH_PACKAGES) --no-scripts $(BUILD_PACKAGES) $(LOCAL_APKS)
+-	@$(APK) list --size 2>/dev/null
++	@$(APK) list --full
  endif
  
