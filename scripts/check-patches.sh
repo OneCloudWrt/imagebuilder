@@ -18,23 +18,3 @@ for file in include/feeds.mk target/imagebuilder/Makefile target/imagebuilder/fi
         "https://raw.githubusercontent.com/immortalwrt/immortalwrt/$IMMORTAL_COMMIT/$file" -o "$tree/$file"
 done
 git -C "$tree" apply "$PWD/patches/imagebuilder.patch"
-
-# Exercise the shared macro used by both base-files and ImageBuilder.
-cat > "$tree/test.mk" <<'MAKE'
-include include/feeds.mk
-CONFIG_PER_FEED_REPO=y
-CONFIG_BUILDBOT=y
-FEEDS_AVAILABLE=packages luci extra
-CONFIG_FEED_packages=y
-CONFIG_FEED_luci=y
-CONFIG_FEED_extra=y
-all:
-	$(call FeedSourcesAppendAPK,repositories)
-MAKE
-make -s -C "$tree" -f test.mk CONFIG_TARGET_amlogic_meson8b=y
-if grep '/targets/' "$tree/repositories"; then exit 1; fi
-for feed in base packages luci extra; do
-    grep -Fxq "%U/packages/%A/$feed/packages.adb" "$tree/repositories"
-done
-make -s -C "$tree" -f test.mk
-grep -Fq '%U/targets/%S/packages/packages.adb' "$tree/repositories"

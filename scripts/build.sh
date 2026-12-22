@@ -35,8 +35,11 @@ bin=openwrt/bin/targets/amlogic/meson8b
 mkdir out
 cp "$bin"/*-imagebuilder-*amlogic-meson8b*.tar.zst out/imagebuilder.tar.zst
 # Test a separate extraction. Never publish locally generated signing keys.
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+tmp="$work/imagebuilder"
+query="$work/query"
+mkdir "$tmp" "$query"
 tar --zstd -xf out/imagebuilder.tar.zst --strip-components=1 -C "$tmp"
 test -x "$tmp/target/linux/amlogic/image/gen_aml_emmc_img.sh"
 test -s "$tmp/target/linux/amlogic/image/boot.txt"
@@ -60,8 +63,20 @@ if grep -E '^(luci-|dnsmasq-|ip-full-|parted-)' out/packages.txt; then
     echo 'Unexpected userspace packages in the target feed' >&2
     exit 1
 fi
-bash scripts/test-imagebuilder.sh "$tmp" 2>&1 | tee out/test.log
-if grep -E '(^|[[:space:]])ERROR:' out/test.log; then exit 1; fi
+# Query a separate extraction so it cannot prepare keys or indexes for make image.
+export OPENSSL_CONF=/etc/ssl/openssl.cnf
+unset PACKAGES FILES PROFILE
+tar --zstd -xf out/imagebuilder.tar.zst --strip-components=1 -C "$query"
+make -C "$query" package_list > "$query/list"
+grep -Fx 'Package: kernel' "$query/list"
+grep -Fx 'Package: luci' "$query/list"
+
+make -C "$tmp" image PROFILE=thunder-onecloud
+images="$tmp/bin/targets/amlogic/meson8b"
+test -s "$images"/*emmc.img
+grep '^kernel ' "$images"/*.manifest
+grep '^luci ' "$images"/*.manifest
+cmp "$tmp/repositories" "$tmp"/build_dir/target-*/root-amlogic/etc/apk/repositories.d/distfeeds.list
 
 for name in config feeds version; do
     test -s "$bin/$name.buildinfo"

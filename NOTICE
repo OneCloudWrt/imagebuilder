@@ -4,7 +4,7 @@ OneCloud ImmortalWrt ImageBuilder
 板级文件、磁盘测试与构建流程来自以下项目，拆分后用于生成独立 ImageBuilder。
 https://github.com/OneCloudWrt/immortalwrt/tree/5b857d133494b22a9be24abd3f482c8d313a67f0
 
-上游版本见 config/versions.env 以及每次构建生成的 feeds.txt。
+上游版本见 config/versions.env 以及每次构建生成的 feeds.buildinfo。
 https://github.com/immortalwrt/immortalwrt
 https://github.com/immortalwrt/luci
 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
