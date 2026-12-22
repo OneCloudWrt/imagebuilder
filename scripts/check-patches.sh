@@ -11,3 +11,10 @@ done
 for patch in "$PWD"/target/linux/amlogic/patches-6.12/*.patch; do
     git -C "$tree" apply "$patch"
 done
+
+for file in target/imagebuilder/Makefile target/imagebuilder/files/Makefile; do
+    mkdir -p "$tree/$(dirname "$file")"
+    curl -fsSL --retry 3 --retry-all-errors \
+        "https://raw.githubusercontent.com/immortalwrt/immortalwrt/$IMMORTAL_COMMIT/$file" -o "$tree/$file"
+done
+git -C "$tree" apply --check "$PWD/patches/imagebuilder.patch"

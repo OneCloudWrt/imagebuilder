@@ -1,0 +1,60 @@
+--- a/target/imagebuilder/Makefile
++++ b/target/imagebuilder/Makefile
+@@ -47,5 +47,8 @@
+ ifneq ($(CONFIG_USE_APK),)
+   ifeq ($(CONFIG_IB_STANDALONE),)
+-	$(call FeedSourcesAppendAPK,$(PKG_BUILD_DIR)/repositories)
++	$(INSTALL_DATA) ./files/versions.env $(PKG_BUILD_DIR)/versions.env
++	for feed in base luci packages routing telephony; do \
++		echo "%U/packages/%A/$$feed/packages.adb"; \
++	done > $(PKG_BUILD_DIR)/repositories
+ 	$(VERSION_SED_SCRIPT) $(PKG_BUILD_DIR)/repositories
+   endif
+@@ -70,10 +73,7 @@
+ 
+ ifeq ($(CONFIG_IB_STANDALONE),)
+-	$(FIND) $(call FeedPackageDir,libc) -type f \
+-	  \( \
+-		-name 'base-files$(PACKAGE_VERSION_SEPARATOR)*.$(PACKAGE_SUFFIX)' -or \
+-		-name 'libc$(PACKAGE_VERSION_SEPARATOR)*.$(PACKAGE_SUFFIX)' -or \
+-		-name 'kernel$(PACKAGE_VERSION_SEPARATOR)*.$(PACKAGE_SUFFIX)' \) \
+-	  -exec $(CP) -t $(PKG_BUILD_DIR)/packages {} +
++	# OneCloud has no upstream target feed. Keep only its board packages.
++	$(FIND) $(PACKAGE_DIR) -type f -name '*.$(PACKAGE_SUFFIX)' \
++		-exec $(CP) -t $(PKG_BUILD_DIR)/packages {} +
+ else
+ 	$(FIND) $(wildcard $(PACKAGE_SUBDIRS)) -type f -name '*.$(PACKAGE_SUFFIX)' \
+--- a/target/imagebuilder/files/Makefile
++++ b/target/imagebuilder/files/Makefile
+@@ -211,7 +211,7 @@
+ 	$(OPKG) update >&2 || true
+ else
+-	(cd $(PACKAGE_DIR); $(APK) mkndx \
++	(cd $(PACKAGE_DIR); $(STAGING_DIR_HOST)/bin/apk mkndx \
+ 		$(if $(CONFIG_SIGNATURE_CHECK), --keys-dir $(APK_KEYS) --sign $(BUILD_KEY_APK_SEC)) \
+-		--allow-untrusted --output packages.adb *.apk) >/dev/null 2>/dev/null || true
++		--allow-untrusted --output packages.adb *.apk)
+ endif
+ 
+@@ -229,5 +229,4 @@
+ 	fi
+ else
+-	$(APK) add --arch $(ARCH_PACKAGES) --initdb
+ 	if [ -d "$(PACKAGE_DIR)" ] && ( \
+ 			[ ! -f "$(PACKAGE_DIR)/packages.adb" ] || \
+@@ -238,4 +237,5 @@
+ 		mkdir -p $(TARGET_DIR)/tmp; \
+ 	fi
++	$(APK) add --arch $(ARCH_PACKAGES) --initdb
+ endif
+ 
+@@ -257,5 +257,8 @@
+ else
+ 	$(eval BUILD_PACKAGES:=$(call FormatPackages,$(BUILD_PACKAGES)))
+-	$(APK) add --arch $(ARCH_PACKAGES) --no-scripts $(BUILD_PACKAGES)
++ifneq ($(LOCAL_APKS),)
++	$(STAGING_DIR_HOST)/bin/apk adbsign --allow-untrusted --sign $(BUILD_KEY_APK_SEC) $(LOCAL_APKS)
++endif
++	$(APK) add --arch $(ARCH_PACKAGES) --no-scripts $(BUILD_PACKAGES) $(LOCAL_APKS)
+ endif
+ 

@@ -1,6 +1,6 @@
 # 玩客云 WS1608 专用 ImageBuilder
 
-为 [OneCloud 固件项目](https://github.com/OneCloudWrt/immortalwrt) 提供 Linux x86_64 打包工具、Amlogic S805 内核、设备树和本地 APK 软件包。**工具包不能直接刷机。**
+为 [OneCloud 固件项目](https://github.com/OneCloudWrt/immortalwrt) 提供 Linux x86_64 打包工具、Amlogic S805 内核、设备树和板级 APK 软件包。**工具包不能直接刷机。**
 
 ## 生成工具包
 
@@ -13,7 +13,9 @@
 ## 源码与验证
 
 - `config/versions.env` 锁定 ImmortalWrt 源码与内核版本。
-- `config/onecloud.config` 选择平台、镜像格式、可用软件包及 OpenClash 依赖。增补软件包时要同时检查依赖。
+- `config/onecloud.config` 只额外选择玩客云所需的内核模块、运行库和温度显示工具 autocore。构建系统仍会编译生成工具包所需的基础依赖。
+- `patches/imagebuilder.patch` 让工具包携带版本信息和官方缺少的板级仓库。LuCI、中文语言包、dnsmasq-full、ip-full 等从对应版本的官方 ARM 软件源安装。首次安装前先生成本地索引。通过 `LOCAL_APKS` 指定的文件会用临时密钥签名并按文件安装，避免同名远程软件包替换。请使用已校验的临时副本。
+- 发布前检查私钥、签名索引、日志和安装清单，验证在线安装 LuCI 和 dnsmasq-full 等软件。
 - `target/linux/amlogic/` 包含板级配置、内核补丁、启动脚本和镜像布局。保留 schedutil、64 MiB FAT32 启动分区和 512 MiB ext4 根分区。
 - `out/` 包含 `imagebuilder.tar.zst`、SHA256 校验文件、完整配置、feeds 和版本记录。试做镜像只验证打包流程，启动和刷写仍需实机验证。
 
