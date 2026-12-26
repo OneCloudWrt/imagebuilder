@@ -21,7 +21,7 @@ cp -R target/linux/amlogic openwrt/target/linux/
     make defconfig
     grep -Fx "LINUX_VERSION-6.12 = .${KERNEL_VERSION##*.}" target/linux/generic/kernel-6.12
     for key in IB PER_FEED_REPO USE_APK SIGNATURE_CHECK CCACHE TARGET_amlogic_meson8b_DEVICE_thunder-onecloud \
-               TARGET_ROOTFS_EXT4FS PACKAGE_kmod-tun PACKAGE_kmod-nft-tproxy; do
+               TARGET_ROOTFS_EXT4FS PACKAGE_kmod-tun PACKAGE_kmod-dummy PACKAGE_kmod-nft-tproxy; do
         grep -Fx "CONFIG_$key=y" .config || { echo "Missing $key" >&2; exit 1; }
     done
     if grep -E '^CONFIG_(IB_STANDALONE|FEED_video|PACKAGE_(luci|luci-[a-z0-9-]+|dnsmasq-full|ip-full))=[ym]$' .config; then
@@ -59,6 +59,7 @@ fi
 # Inventory the unmodified archive, before make creates indexes or downloads APKs.
 find "$tmp/packages" -type f -name '*.apk' -exec basename {} \; | LC_ALL=C sort > out/packages.txt
 test -s out/packages.txt
+grep -F "kmod-dummy-$KERNEL_VERSION-r" out/packages.txt
 if grep -E '^(luci-|dnsmasq-|ip-full-|parted-)' out/packages.txt; then
     echo 'Unexpected userspace packages in the target feed' >&2
     exit 1
